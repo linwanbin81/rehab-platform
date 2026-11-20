@@ -1,0 +1,7 @@
+spring:
+  datasource:
+    url: "${REHAB_MYSQL_URL:jdbc:mysql://127.0.0.1:3306/rehab_platform?connectionTimeZone=UTC&forceConnectionTimeZoneToSession=true}"
+    username: "${REHAB_MYSQL_USER:rehab_app}"
+    password: "${REHAB_MYSQL_PASSWORD:}"
+  flyway:
+    locations: classpath:db/mysql-migration

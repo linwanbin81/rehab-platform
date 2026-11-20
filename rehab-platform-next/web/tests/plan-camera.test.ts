@@ -29,6 +29,6 @@ test('trial camera saves with no private plan or account association', () => {
   const request = observationRequest(cameraSettings(), [], 'trial-key')
   assert.equal(request.headers.Authorization, undefined)
   assert.deepEqual(JSON.parse(request.body), {
-    exercise: 'elbow_flexion', side: 'RIGHT', mode: 'observe', target: null, frames: [],
+    exercise: 'assisted_abduction', side: 'RIGHT', mode: 'observe', target: null, frames: [],
   })
 })

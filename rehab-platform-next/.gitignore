@@ -4,5 +4,6 @@ target/
 .runtime/
 web/public/wasm/
 web/public/models/*.task
+web/public/training-videos/
 *.mv.db
 *.trace.db

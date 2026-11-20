@@ -11,3 +11,7 @@ spring:
     password: ""
   flyway:
     locations: classpath:db/migration
+
+rehab:
+  mongo-uri: ${REHAB_MONGO_URI:}
+  mongo-database: ${REHAB_MONGO_DATABASE:rehab_pose}

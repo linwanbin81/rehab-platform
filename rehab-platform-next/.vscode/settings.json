@@ -1,0 +1,16 @@
+{
+  "files.encoding": "utf8",
+  "files.eol": "\n",
+  "java.configuration.updateBuildConfiguration": "automatic",
+  "java.import.maven.enabled": true,
+  "java.debug.settings.hotCodeReplace": "manual",
+  "search.exclude": {
+    "**/node_modules": true,
+    "**/target": true,
+    "web/dist": true,
+    ".runtime": true,
+    "web/public/wasm": true,
+    "web/public/models": true
+  },
+  "java.compile.nullAnalysis.mode": "automatic"
+}

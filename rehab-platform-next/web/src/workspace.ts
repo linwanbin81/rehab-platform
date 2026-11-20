@@ -1,4 +1,6 @@
 import { targetValid, type Exercise, type Repetition, type Side, type Target } from './motion.ts'
+import type { DemonstrationEvidence } from './demonstration.ts'
+import type { ShoulderEvidence } from './shoulder.ts'
 
 export type Role = 'ADMIN' | 'GUIDE' | 'TRAINEE'
 export type Actor = { id: number; username: string; displayName: string; role: Role; enabled?: boolean }
@@ -21,7 +23,14 @@ export type PlanItem = {
   reps: number
   target: Target | null
 }
-export type CameraAssignment = { token: string; planTitle: string; item: PlanItem; setNumber: number; traineeId?: number; username?: string }
+export type CameraAssignment = { token: string; planTitle: string; item: PlanItem; setNumber: number; traineeId?: number; username?: string; pendingSetNumbers?: number[] }
+export function unfinishedSets(sets: number, saved: readonly number[]) {
+  return Array.from({ length: sets }, (_, index) => index + 1).filter(number => !saved.includes(number))
+}
+export function nextAssignedSet(assignment: CameraAssignment) {
+  const pending = assignment.pendingSetNumbers ?? unfinishedSets(assignment.item.sets, Array.from({ length: assignment.setNumber }, (_, index) => index + 1))
+  return pending.find(number => number > assignment.setNumber) ?? pending.find(number => number !== assignment.setNumber)
+}
 export type Plan = { id: number; title: string; traineeId: number; traineeName: string; scheduledDate: string; items: PlanItem[] }
 export type PlanDraftItem = Omit<PlanItem, 'id'>
 export type PlanDraft = { title: string; traineeId: number | null; scheduledDate: string; items: PlanDraftItem[] }
@@ -41,9 +50,11 @@ export type Report = {
   interruptedAttempts: number
   duration: number
   repetitions: Repetition[]
+  demonstration?: DemonstrationEvidence
+  shoulder?: ShoulderEvidence
 }
 export type ReviewStatus = 'PENDING' | 'IN_REVIEW' | 'FINALIZED'
-export type ReviewMetric = 'amplitude' | 'tempo' | 'hold'
+export type ReviewMetric = 'amplitude' | 'tempo' | 'hold' | 'elbow' | 'trunk' | 'shift'
 export type ReviewDecision = 'CONFIRMED' | 'DISMISSED'
 export type DeviationEvent = { repetition: number; metric: ReviewMetric }
 export type EventReview = DeviationEvent & { decision: ReviewDecision; note: string }
@@ -55,13 +66,19 @@ export type ReportSummary = Pick<Report, 'id' | 'planItemId' | 'setNumber' | 'ex
   repetitionCount: number
   reviewStatus: ReviewStatus
 }
+export type ReportPage = { items: ReportSummary[]; page: number; size: number; total: number }
+export type ReportTotals = { reports: number; repetitions: number; finalized: number; coveragePercent: number | null }
+export type ReportStatistics = {
+  totals: ReportTotals
+  breakdown: (ReportTotals & Pick<Report, 'exercise' | 'side' | 'mode'>)[]
+}
 
 export const WORKSPACE_TOKEN_KEY = 'rehab.workspace.token'
 export const ROLE_LABEL: Record<Role, string> = { ADMIN: '管理员', GUIDE: '指导者', TRAINEE: '训练者' }
 export const SIDE_LABEL: Record<Side, string> = { LEFT: '左侧', RIGHT: '右侧' }
 export const MODE_LABEL: Record<PlanItem['mode'], string> = { observe: '仅观察', target: '目标比较' }
 export const REVIEW_STATUS_LABEL: Record<ReviewStatus, string> = { PENDING: '待复核', IN_REVIEW: '复核中', FINALIZED: '已完成复核' }
-export const METRIC_LABEL: Record<ReviewMetric, string> = { amplitude: '幅度', tempo: '节奏', hold: '保持' }
+export const METRIC_LABEL: Record<ReviewMetric, string> = { amplitude: '幅度', tempo: '节奏', hold: '保持', elbow: '肘姿态', trunk: '躯干偏移', shift: '身体位移' }
 export const DECISION_LABEL: Record<ReviewDecision, string> = { CONFIRMED: '确认偏离', DISMISSED: '驳回偏离' }
 export const TARGET_FIELDS = [
   { key: 'angleMin', label: '最小幅度（°）' },
@@ -90,12 +107,14 @@ export function buildPlanPayload(draft: PlanDraft) {
   return { title, traineeId, scheduledDate: draft.scheduledDate, items }
 }
 
-export function deviationEvents(repetitions: Repetition[]): DeviationEvent[] {
-  return repetitions.flatMap((repetition, index) =>
-    (Object.keys(METRIC_LABEL) as ReviewMetric[])
+export function deviationEvents(repetitions: Repetition[], shoulder?: ShoulderEvidence): DeviationEvent[] {
+  const basic = repetitions.flatMap((repetition, index) =>
+    (['amplitude','tempo','hold'] as const)
       .filter(metric => repetition.checks[metric] === false)
       .map(metric => ({ repetition: index + 1, metric })),
   )
+  return [...basic, ...(shoulder?.repetitions.flatMap(row => (['elbow','trunk','shift'] as const)
+    .filter(key => row.checks[key] === false).map(metric => ({ repetition: row.repetition, metric }))) ?? [])]
 }
 
 export function reviewDraftsSaved(drafts: readonly (DeviationEvent & { decision: string; note: string })[], saved: readonly EventReview[]) {

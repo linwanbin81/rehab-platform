@@ -1,0 +1,1658 @@
+[
+  {
+    "name": "straight",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": 0,
+      "trunkTilt": 0,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "bent",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.14583333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": 90,
+      "trunkTilt": 0,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "wrist_hidden",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 0.1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": null,
+      "trunkTilt": 0,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "hip_hidden",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 0.1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": null,
+      "elbowFlexion": 0,
+      "trunkTilt": null,
+      "view": "unknown"
+    }
+  },
+  {
+    "name": "left_mirror",
+    "exercise": "assisted_abduction",
+    "side": "LEFT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.390625,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": 0,
+      "trunkTilt": 0,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "side_setup",
+    "exercise": "pulley_flexion",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.495,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": 0,
+      "trunkTilt": 0,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "front_instead_of_side",
+    "exercise": "pulley_flexion",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 90,
+      "elbowFlexion": 0,
+      "trunkTilt": 0,
+      "view": "suspect"
+    }
+  },
+  {
+    "name": "trunk_tilt",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 1,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.3881312947892715,
+          "y": 0.3167947413392048,
+          "visibility": 1
+        },
+        {
+          "x": 0.6068812947892714,
+          "y": 0.3167947413392048,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.7162562947892714,
+          "y": 0.3167947413392048,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.8256312947892714,
+          "y": 0.3167947413392048,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": 110,
+      "elbowFlexion": 0,
+      "trunkTilt": 20,
+      "view": "consistent"
+    }
+  },
+  {
+    "name": "multiple_people",
+    "exercise": "assisted_abduction",
+    "side": "RIGHT",
+    "frame": {
+      "time": 0,
+      "width": 640,
+      "height": 480,
+      "poses": 2,
+      "points": [
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.28125,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.609375,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.71875,
+          "y": 0.2916666666666667,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.7083333333333334,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        },
+        {
+          "x": 0.5,
+          "y": 0.5,
+          "visibility": 1
+        }
+      ]
+    },
+    "expected": {
+      "angle": null,
+      "elbowFlexion": null,
+      "trunkTilt": null,
+      "view": "unknown"
+    }
+  }
+]

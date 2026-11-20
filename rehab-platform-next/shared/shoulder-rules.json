@@ -1,0 +1,12 @@
+{
+  "version": "shoulder-observation-1",
+  "visibility": 0.65,
+  "maxGap": 0.8,
+  "coverage": 0.8,
+  "frontRatioMin": 0.55,
+  "sideRatioMax": 0.25,
+  "scaleMin": 0.8,
+  "scaleMax": 1.2,
+  "assisted_abduction": { "view": "front", "startMin": 6, "startMax": 12 },
+  "pulley_flexion": { "view": "side", "startMin": 5, "startMax": 10 }
+}

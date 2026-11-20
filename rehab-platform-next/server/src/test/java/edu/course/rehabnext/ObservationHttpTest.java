@@ -31,7 +31,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:camera_test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "spring.datasource.url=${REHAB_OBSERVATION_TEST_URL:jdbc:h2:mem:camera_test;DB_CLOSE_DELAY=-1}")
 @AutoConfigureMockMvc
 class ObservationHttpTest {
     @Autowired MockMvc browser;

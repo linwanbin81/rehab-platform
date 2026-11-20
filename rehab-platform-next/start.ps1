@@ -28,6 +28,7 @@ function Test-NewerSources([string[]] $Sources, [string] $Artifact) {
     if (!(Test-Path -LiteralPath $Artifact)) { return $true }
     $builtAt = (Get-Item -LiteralPath $Artifact).LastWriteTimeUtc
     foreach ($source in $Sources) {
+        if (!(Test-Path -LiteralPath $source)) { continue }
         $newer = Get-ChildItem -LiteralPath $source -File -Recurse | Where-Object { $_.LastWriteTimeUtc -gt $builtAt } | Select-Object -First 1
         if ($newer) { return $true }
     }
@@ -36,7 +37,7 @@ function Test-NewerSources([string[]] $Sources, [string] $Artifact) {
 
 $serverScript = Join-Path $root 'server/start.ps1'
 $jar = Join-Path $root 'server/target/rehab-next-server-0.1.0.jar'
-$serverSources = @((Join-Path $root 'server/src/main'), (Join-Path $root 'server/pom.xml'))
+$serverSources = @((Join-Path $root 'server/src/main'), (Join-Path $root 'server/pom.xml'), (Join-Path $root 'shared'))
 if ($Rebuild -or (Test-NewerSources $serverSources $jar)) {
     $listeners = @(Get-NetTCPConnection -LocalPort 8082 -State Listen -ErrorAction SilentlyContinue)
     foreach ($listener in $listeners) {
@@ -59,6 +60,7 @@ if (!(Test-NextApi $api)) {
 
 $index = Join-Path $frontend 'dist/index.html'
 $webSources = @((Join-Path $frontend 'src'), (Join-Path $frontend 'public'), (Join-Path $frontend 'scripts'),
+    (Join-Path $root 'shared'), (Join-Path $root 'mp4'),
     (Join-Path $frontend 'package.json'), (Join-Path $frontend 'package-lock.json'), (Join-Path $frontend 'vite.config.ts'))
 $webBuildRequired = $Rebuild -or (Test-NewerSources $webSources $index)
 $webStartRequired = !(Test-NextApi "$url/api/v1/health")

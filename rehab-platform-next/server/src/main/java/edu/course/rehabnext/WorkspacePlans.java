@@ -5,6 +5,7 @@ import org.springframework.jdbc.support.GeneratedKeyHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import org.springframework.web.server.ResponseStatusException;
+import com.fasterxml.jackson.databind.ObjectMapper;
 
 import java.sql.ResultSet;
 import java.sql.SQLException;
@@ -25,11 +26,13 @@ class WorkspacePlans {
     private final JdbcClient database;
     private final WorkspaceAuth auth;
     private final WorkspaceProfiles profiles;
+    private final ObjectMapper json;
 
-    WorkspacePlans(JdbcClient database, WorkspaceAuth auth, WorkspaceProfiles profiles) {
+    WorkspacePlans(JdbcClient database, WorkspaceAuth auth, WorkspaceProfiles profiles, ObjectMapper json) {
         this.database = database;
         this.auth = auth;
         this.profiles = profiles;
+        this.json = json;
     }
 
     record Plan(long id, String title, long traineeId, String traineeName, LocalDate scheduledDate, List<Item> items) {}
@@ -47,7 +50,7 @@ class WorkspacePlans {
         return database.sql("""
                 SELECT plan.id AS plan_id, plan.title, plan.trainee_id, account.display_name, plan.scheduled_date,
                        item.id AS item_id, item.exercise_code, item.training_side, item.evaluation_mode,
-                       item.sets, item.reps, item.angle_min, item.angle_max, item.cycle_min, item.cycle_max, item.hold_seconds
+                       item.sets, item.reps, item.angle_min, item.angle_max, item.cycle_min, item.cycle_max, item.hold_seconds, item.posture_json
                 FROM workspace_plan plan
                 JOIN workspace_plan_item item ON item.plan_id = plan.id
                 JOIN workspace_trainee profile ON profile.account_id = plan.trainee_id
@@ -95,7 +98,7 @@ class WorkspacePlans {
         return database.sql("""
                 SELECT item.id AS item_id, item.plan_id, plan.trainee_id, item.exercise_code, item.training_side,
                        item.evaluation_mode, item.sets, item.reps, item.angle_min, item.angle_max,
-                       item.cycle_min, item.cycle_max, item.hold_seconds
+                       item.cycle_min, item.cycle_max, item.hold_seconds, item.posture_json
                 FROM workspace_plan_item item JOIN workspace_plan plan ON plan.id = item.plan_id
                 WHERE item.id = ? AND plan.trainee_id = ?
                 """).params(id, actor.id()).query((row, index) -> {
@@ -120,10 +123,10 @@ class WorkspacePlans {
         return List.copyOf(plans.values());
     }
 
-    private static Item readItem(ResultSet row) throws SQLException {
+    private Item readItem(ResultSet row) throws SQLException {
         String mode = row.getString("evaluation_mode");
         Target target = "target".equals(mode) ? new Target(row.getDouble("angle_min"), row.getDouble("angle_max"),
-                row.getDouble("cycle_min"), row.getDouble("cycle_max"), row.getDouble("hold_seconds")) : null;
+                row.getDouble("cycle_min"), row.getDouble("cycle_max"), row.getDouble("hold_seconds"), decodePosture(row.getString("posture_json"))) : null;
         return new Item(row.getLong("item_id"), row.getString("exercise_code"), row.getString("training_side"), mode,
                 row.getInt("sets"), row.getInt("reps"), target);
     }
@@ -133,10 +136,10 @@ class WorkspacePlans {
         var key = new GeneratedKeyHolder();
         database.sql("""
                 INSERT INTO workspace_plan_item (plan_id, item_number, exercise_code, training_side, evaluation_mode,
-                    sets, reps, rules_version, angle_min, angle_max, cycle_min, cycle_max, hold_seconds)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                    sets, reps, rules_version, angle_min, angle_max, cycle_min, cycle_max, hold_seconds, posture_json)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """).params(planId, itemNumber, item.exercise(), item.side(), item.mode(), item.sets(), item.reps(),
-                RULES_VERSION, target.angleMin(), target.angleMax(), target.cycleMin(), target.cycleMax(), target.hold())
+                RULES_VERSION, target.angleMin(), target.angleMax(), target.cycleMin(), target.cycleMax(), target.hold(), encodePosture(target.posture()))
                 .update(key, "ID");
         return new Item(Objects.requireNonNull(key.getKey()).longValue(), item.exercise(), item.side(), item.mode(),
                 item.sets(), item.reps(), "target".equals(item.mode()) ? target : null);
@@ -148,5 +151,13 @@ class WorkspacePlans {
             throw new IllegalArgumentException("每个训练动作须有 1 至 20 组，每组 1 至 100 次。");
         }
         MotionAnalysis.validateConfiguration(item.exercise(), item.side(), item.mode(), item.target());
+    }
+    private Observation.PostureTarget decodePosture(String value) {
+        if(value==null)return null;
+        try{return json.readValue(value,Observation.PostureTarget.class);}catch(java.io.IOException e){throw new IllegalStateException("无法读取姿态目标",e);}
+    }
+    private String encodePosture(Observation.PostureTarget value) {
+        if(value==null)return null;
+        try{return json.writeValueAsString(value);}catch(java.io.IOException e){throw new IllegalStateException("无法保存姿态目标",e);}
     }
 }

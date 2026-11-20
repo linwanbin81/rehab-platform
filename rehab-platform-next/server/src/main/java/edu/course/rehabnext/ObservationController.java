@@ -11,6 +11,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestHeader;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.RestController;
 import org.springframework.web.server.ResponseStatusException;
 
@@ -24,9 +25,15 @@ import static edu.course.rehabnext.Observation.*;
 @RequestMapping("/api/v1")
 class ObservationController {
     private final ObservationService observations;
+    private final ReportQueries reports;
+    private final WorkspaceAuth auth;
+    private final PoseArchive archive;
 
-    ObservationController(ObservationService observations) {
+    ObservationController(ObservationService observations, ReportQueries reports, WorkspaceAuth auth, PoseArchive archive) {
         this.observations = observations;
+        this.reports = reports;
+        this.auth = auth;
+        this.archive = archive;
     }
 
     @GetMapping("/health")
@@ -46,6 +53,41 @@ class ObservationController {
     @GetMapping("/observations")
     List<Summary> list(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
         return observations.list(authorization);
+    }
+
+    @GetMapping("/observation-pages")
+    ReportQueries.Page page(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                            @RequestParam(defaultValue = "1") int page, @RequestParam(defaultValue = "20") int size,
+                            @RequestParam(required = false) ReviewStatus review) {
+        return reports.page(auth.require(authorization), page, size, review);
+    }
+
+    @GetMapping("/observation-statistics")
+    ReportQueries.Statistics statistics(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization,
+                                        @RequestParam(required = false) ReviewStatus review) {
+        return reports.statistics(auth.require(authorization), review);
+    }
+
+    @GetMapping("/training-progress")
+    List<Summary> progress(@RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        var actor = auth.require(authorization);
+        WorkspaceAuth.requireRole(actor, WorkspaceAuth.TRAINEE);
+        return reports.latestSets(actor);
+    }
+
+    @GetMapping(value = "/observations/{id}/preview", produces = MediaType.IMAGE_PNG_VALUE)
+    ResponseEntity<byte[]> preview(@PathVariable long id,
+                                    @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        return observations.preview(id, authorization).map(image -> ResponseEntity.ok()
+                .cacheControl(org.springframework.http.CacheControl.noStore()).contentType(MediaType.IMAGE_PNG)
+                .header("X-Sample-Seconds", Double.toString(image.seconds())).body(image.png())).orElseGet(() -> ResponseEntity.notFound().build());
+    }
+
+    @GetMapping("/observations/{id}/samples")
+    ResponseEntity<PoseArchive.Samples> samples(@PathVariable long id, @RequestParam(defaultValue = "0") int chunk,
+                                                @RequestHeader(value = HttpHeaders.AUTHORIZATION, required = false) String authorization) {
+        observations.requirePlannedReport(id, authorization);
+        return ResponseEntity.ok().cacheControl(org.springframework.http.CacheControl.noStore()).body(archive.read(id, chunk));
     }
 
     @GetMapping("/observations/{id}")

@@ -18,6 +18,7 @@ import org.springframework.web.server.ResponseStatusException;
 
 import java.util.List;
 import java.util.Map;
+import java.util.UUID;
 
 import static org.springframework.http.HttpHeaders.AUTHORIZATION;
 import static org.springframework.http.HttpStatus.CREATED;
@@ -29,11 +30,13 @@ class WorkspaceController {
     private final WorkspaceAuth auth;
     private final WorkspaceProfiles profiles;
     private final WorkspacePlans plans;
+    private final FlowerSessions flowers;
 
-    WorkspaceController(WorkspaceAuth auth, WorkspaceProfiles profiles, WorkspacePlans plans) {
+    WorkspaceController(WorkspaceAuth auth, WorkspaceProfiles profiles, WorkspacePlans plans, FlowerSessions flowers) {
         this.auth = auth;
         this.profiles = profiles;
         this.plans = plans;
+        this.flowers = flowers;
     }
 
     record Credentials(String username, String password) {}
@@ -112,6 +115,17 @@ class WorkspaceController {
     WorkspacePlans.Plan publishPlan(@RequestHeader(value = AUTHORIZATION, required = false) String authorization,
                                     @RequestBody WorkspacePlans.NewPlan plan) {
         return plans.publish(auth.require(authorization), plan);
+    }
+
+    @GetMapping("/flower-sessions")
+    List<FlowerSessions.Session> flowerHistory(@RequestHeader(value = AUTHORIZATION, required = false) String authorization) {
+        return flowers.recent(auth.require(authorization));
+    }
+
+    @PutMapping("/flower-sessions/{id}")
+    FlowerSessions.Session saveFlower(@RequestHeader(value = AUTHORIZATION, required = false) String authorization,
+                                       @PathVariable UUID id, @RequestBody FlowerSessions.Summary summary) {
+        return flowers.save(auth.require(authorization), id, summary);
     }
 
     @ExceptionHandler(ResponseStatusException.class)

@@ -21,7 +21,7 @@ export async function openPoseLandmarker() {
   })
 }
 
-export function drawPose(canvas: HTMLCanvasElement, frame: Frame, side: Side) {
+export function drawPose(canvas: HTMLCanvasElement, frame: Frame, side: Side, highlighted: readonly number[] = []) {
   if (canvas.width !== frame.width) canvas.width = frame.width
   if (canvas.height !== frame.height) canvas.height = frame.height
   const context = canvas.getContext('2d')
@@ -30,14 +30,17 @@ export function drawPose(canvas: HTMLCanvasElement, frame: Frame, side: Side) {
   if (frame.poses !== 1) return
 
   const active = new Set(side === 'LEFT' ? [11, 13, 15, 23] : [12, 14, 16, 24])
+  const attention = new Set(highlighted)
   const pixel = (point: Point): [number, number] => [point.x * canvas.width, point.y * canvas.height]
   const visible = (point: Point | undefined): point is Point => !!point && point.visibility >= .5 && (point.presence ?? 1) >= .5
-  context.lineWidth = Math.max(3, canvas.width / 195)
+  const lineWidth = Math.max(3, canvas.width / 195)
   context.lineCap = 'round'
   for (const [a, b] of BONES) {
     const first = frame.points[a], second = frame.points[b]
     if (!visible(first) || !visible(second)) continue
-    context.strokeStyle = active.has(a) && active.has(b) ? '#7affca' : '#eef9f7bc'
+    const indicated = attention.has(a) && attention.has(b)
+    context.lineWidth = indicated ? lineWidth * 1.8 : lineWidth
+    context.strokeStyle = indicated ? '#ffb454' : active.has(a) && active.has(b) ? '#7affca' : '#eef9f7bc'
     context.beginPath()
     context.moveTo(...pixel(first))
     context.lineTo(...pixel(second))
@@ -46,7 +49,7 @@ export function drawPose(canvas: HTMLCanvasElement, frame: Frame, side: Side) {
   for (const i of [11, 12, 13, 14, 15, 16, 23, 24, 25, 26, 27, 28]) {
     const point = frame.points[i]
     if (!visible(point)) continue
-    context.fillStyle = active.has(i) ? '#7affca' : '#eaf9f2'
+    context.fillStyle = attention.has(i) ? '#ffb454' : active.has(i) ? '#7affca' : '#eaf9f2'
     context.beginPath()
     context.arc(...pixel(point), Math.max(4, canvas.width / 150), 0, 2 * Math.PI)
     context.fill()

@@ -1,6 +1,7 @@
 import assert from 'node:assert/strict'
 import test from 'node:test'
 import { createObserver, measure, resumeOffset, type Frame, type Point } from '../src/motion.ts'
+import type { Exercise } from '../src/motion.ts'
 
 function frame(time: number, angle: number, visibility = .96, poses = 1): Frame {
   const points: Point[] = Array.from({ length: 33 }, () => ({ x: .5, y: .5, visibility }))
@@ -13,6 +14,40 @@ function frame(time: number, angle: number, visibility = .96, poses = 1): Frame 
 }
 
 const target = { angleMin: 85, angleMax: 110, cycleMin: 1, cycleMax: 5, hold: .35 }
+
+test('live hold time comes from the current continuous observed hold and resets after occlusion', () => {
+  const observer = createObserver('elbow_flexion', 'RIGHT', { ...target, hold: 2 })
+  let state = observer.push(frame(0,0))
+  for (let i=1;i<14;i++) state = observer.push(frame(i/10,0))
+  for (let i=14;i<28;i++) state = observer.push(frame(i/10,95))
+  assert.ok(state.holdSeconds! > .5)
+  state = observer.push(frame(2.8,95,0))
+  assert.equal(state.holdSeconds,0)
+  state = observer.push(frame(2.9,95))
+  assert.equal(state.holdSeconds,0)
+})
+
+test('supported elbow needs shoulder elbow wrist but not the hip and counts a full supported cycle', () => {
+  const exercise = 'supported_elbow' as Exercise
+  const sample = (time: number, angle: number) => {
+    const value = frame(time, angle)
+    value.points[24].visibility = 0
+    return value
+  }
+  assert.ok(Math.abs(measure(sample(0, 90), exercise, 'RIGHT').angle! - 90) < .01)
+  const observer = createObserver(exercise, 'RIGHT', target)
+  for (let i = 0; i < 14; i++) observer.push(sample(i / 10, 0))
+  for (let i = 14; i < 30; i++) observer.push(sample(i / 10, 95))
+  for (let i = 30; i < 45; i++) observer.push(sample(i / 10, 0))
+  assert.equal(observer.repetitions.length, 1)
+  assert.equal(observer.repetitions[0].checks.amplitude, true)
+  for (const action of ['assisted_abduction', 'pulley_flexion'] as Exercise[]) {
+    assert.equal(measure(sample(0, 90), action, 'RIGHT').angle, null)
+  }
+  const missingWrist = sample(0, 90)
+  missingWrist.points[16].visibility = 0
+  assert.equal(measure(missingWrist, exercise, 'RIGHT').angle, null)
+})
 
 test('uses image aspect ratio and returns a right angle for a bent elbow', () => {
   assert.ok(Math.abs(measure(frame(0, 90), 'elbow_flexion', 'RIGHT').angle! - 90) < .01)

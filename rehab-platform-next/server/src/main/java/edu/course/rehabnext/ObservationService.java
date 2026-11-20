@@ -36,15 +36,22 @@ class ObservationService {
     private final TransactionTemplate transactions;
     private final WorkspaceAuth auth;
     private final WorkspacePlans plans;
+    private final DemonstrationAnalysis demonstrations;
+    private final ReportQueries reportQueries;
+    private final CaptureFrames captureFrames;
     private final MotionAnalysis analysis = new MotionAnalysis();
 
     ObservationService(JdbcTemplate database, ObjectMapper json, PlatformTransactionManager manager,
-                       WorkspaceAuth auth, WorkspacePlans plans) {
+                       WorkspaceAuth auth, WorkspacePlans plans, DemonstrationAnalysis demonstrations,
+                       ReportQueries reportQueries, CaptureFrames captureFrames) {
         this.database = database;
         this.json = json;
         this.transactions = new TransactionTemplate(manager);
         this.auth = auth;
         this.plans = plans;
+        this.demonstrations = demonstrations;
+        this.reportQueries = reportQueries;
+        this.captureFrames = captureFrames;
     }
 
     record SavedReport(Report report, boolean created) {}
@@ -52,6 +59,7 @@ class ObservationService {
     private record Submission(long id, String digest, Long traineeId) {}
 
     private record PlannedSamples(long planItemId, int setNumber, List<Frame> frames) {}
+    private record ConfiguredSamples(long planItemId, int setNumber, List<Frame> frames, Setup setup) {}
 
     static final class SubmissionConflict extends RuntimeException {
         SubmissionConflict() { super("这次提交编号已用于其他训练数据，请检查后重试。"); }
@@ -73,8 +81,9 @@ class ObservationService {
             throw new IllegalArgumentException("训练组次必须在计划规定的范围内。");
         }
         var planned = new Capture(item.exercise(), item.side(), item.mode(), item.target(), capture.frames(),
-                item.id(), setNumber);
-        String digest = key == null ? null : fingerprint(new PlannedSamples(item.id(), setNumber, capture.frames()));
+                item.id(), setNumber, capture.setup());
+        String digest = key == null ? null : fingerprint(capture.setup() == null ? new PlannedSamples(item.id(), setNumber, capture.frames())
+                : new ConfiguredSamples(item.id(), setNumber, capture.frames(), capture.setup()));
         return save(planned, key, digest, item.traineeId());
     }
 
@@ -124,6 +133,7 @@ class ObservationService {
         Target target = "target".equals(capture.mode()) ? capture.target() : null;
         String targetJson = target == null ? null : encode(target);
         String frameJson = encode(capture.frames());
+        var demonstration = demonstrations.evaluate(capture, result);
         OffsetDateTime createdAt = OffsetDateTime.now(ZoneOffset.UTC).truncatedTo(ChronoUnit.MICROS);
         var id = new GeneratedKeyHolder();
         database.update(connection -> {
@@ -131,14 +141,14 @@ class ObservationService {
                     INSERT INTO training_observation
                       (exercise_code, training_side, evaluation_mode, target_json, frames_json, rules_version,
                        valid_frames, total_frames, interrupted_attempts, duration_seconds, created_at,
-                       submission_key, capture_digest, plan_item_id, set_number, trainee_id)
-                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                       submission_key, capture_digest, plan_item_id, set_number, trainee_id, demonstration_json, shoulder_json)
+                    VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                     """, new String[]{"ID"});
             statement.setString(1, capture.exercise());
             statement.setString(2, capture.side());
             statement.setString(3, capture.mode());
             statement.setString(4, targetJson);
-            statement.setString(5, frameJson);
+            statement.setString(5, traineeId == null ? frameJson : "[]");
             statement.setString(6, RULES_VERSION);
             statement.setInt(7, result.validFrames());
             statement.setInt(8, result.totalFrames());
@@ -150,13 +160,22 @@ class ObservationService {
             statement.setObject(14, capture.planItemId());
             statement.setObject(15, capture.setNumber());
             statement.setObject(16, traineeId);
+            statement.setString(17, demonstration == null ? null : encode(demonstration));
+            statement.setString(18, result.shoulder() == null ? null : encode(result.shoulder()));
             return statement;
         }, id);
         long observationId = Objects.requireNonNull(id.getKey()).longValue();
         insertRepetitions(observationId, result.repetitions());
+        if (traineeId != null) {
+            captureFrames.insert(observationId, frameJson);
+            database.update("INSERT INTO observation_archive(observation_id) VALUES (?)", observationId);
+            SkeletonPreview.create(capture, result).ifPresent(image -> database.update(
+                    "INSERT INTO observation_preview(observation_id, sample_seconds, png) VALUES (?, ?, ?)",
+                    observationId, image.seconds(), image.png()));
+        }
         return new Report(observationId, capture.exercise(), capture.side(), capture.mode(), target, RULES_VERSION,
                 result.validFrames(), result.totalFrames(), result.interruptedAttempts(), result.duration(),
-                createdAt, result.repetitions(), capture.planItemId(), capture.setNumber(), traineeId);
+                createdAt, result.repetitions(), capture.planItemId(), capture.setNumber(), traineeId, demonstration, result.shoulder());
     }
 
     Optional<Report> find(long id, String authorization) {
@@ -167,33 +186,28 @@ class ObservationService {
     }
 
     List<Summary> list(String authorization) {
+        return reportQueries.legacy(auth.require(authorization));
+    }
+
+    Optional<SkeletonPreview.Image> preview(long id, String authorization) {
+        requirePlannedReport(id, authorization);
+        return database.query("SELECT sample_seconds, png FROM observation_preview WHERE observation_id = ?",
+                (row, index) -> new SkeletonPreview.Image(row.getDouble(1), row.getBytes(2)), id).stream().findFirst();
+    }
+
+    void requirePlannedReport(long id, String authorization) {
         var actor = auth.require(authorization);
-        return database.query("""
-                SELECT o.id, o.plan_item_id, o.set_number, o.trainee_id, a.display_name, p.title,
-                       t.guide_id, o.exercise_code, o.training_side, o.evaluation_mode, o.created_at, o.review_status,
-                       (SELECT COUNT(*) FROM observation_repetition r WHERE r.observation_id = o.id) repetition_count
-                FROM training_observation o
-                JOIN workspace_plan_item i ON i.id = o.plan_item_id
-                JOIN workspace_plan p ON p.id = i.plan_id
-                JOIN workspace_trainee t ON t.account_id = o.trainee_id
-                JOIN workspace_account a ON a.id = o.trainee_id
-                ORDER BY o.created_at DESC, o.id DESC
-                """, (row, index) -> {
-            long traineeId = row.getLong("trainee_id");
-            if (!auth.canAccessTrainee(actor, traineeId, row.getObject("guide_id", Long.class))) return null;
-            return new Summary(row.getLong("id"), row.getLong("plan_item_id"), row.getInt("set_number"),
-                    traineeId, row.getString("display_name"), row.getString("title"), row.getString("exercise_code"),
-                    row.getString("training_side"), row.getString("evaluation_mode"),
-                    row.getObject("created_at", OffsetDateTime.class), row.getInt("repetition_count"),
-                    ReviewStatus.valueOf(row.getString("review_status")));
-        }).stream().filter(Objects::nonNull).toList();
+        var owner = database.query("SELECT trainee_id FROM training_observation WHERE id = ? AND trainee_id IS NOT NULL",
+                (row, index) -> row.getLong(1), id).stream().findFirst()
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "找不到这份训练报告。"));
+        checkAccess(actor, owner);
     }
 
     private Optional<Report> findHeader(long id) {
         return database.query("""
                 SELECT id,exercise_code,training_side,evaluation_mode,target_json,rules_version,
                        valid_frames,total_frames,interrupted_attempts,duration_seconds,created_at,
-                       plan_item_id,set_number,trainee_id
+                       plan_item_id,set_number,trainee_id,demonstration_json,shoulder_json
                 FROM training_observation WHERE id = ?
                 """, (row, index) -> new Report(row.getLong("id"), row.getString("exercise_code"),
                 row.getString("training_side"), row.getString("evaluation_mode"), decodeTarget(row.getString("target_json")),
@@ -201,14 +215,24 @@ class ObservationService {
                 row.getInt("interrupted_attempts"), row.getDouble("duration_seconds"),
                 row.getObject("created_at", OffsetDateTime.class), List.of(),
                 row.getObject("plan_item_id", Long.class), row.getObject("set_number", Integer.class),
-                row.getObject("trainee_id", Long.class)), id).stream().findFirst();
+                row.getObject("trainee_id", Long.class), decodeDemonstration(row.getString("demonstration_json")), decodeShoulder(row.getString("shoulder_json"))), id).stream().findFirst();
     }
 
     private Report withRepetitions(Report header) {
         return new Report(header.id(), header.exercise(), header.side(), header.mode(), header.target(),
                 header.rulesVersion(), header.validFrames(), header.totalFrames(), header.interruptedAttempts(),
                 header.duration(), header.createdAt(), repetitions(header.id()),
-                header.planItemId(), header.setNumber(), header.traineeId());
+                header.planItemId(), header.setNumber(), header.traineeId(), header.demonstration(), header.shoulder());
+    }
+    private ShoulderAnalysis.Evidence decodeShoulder(String value) {
+        if(value==null)return null;
+        try{return json.readValue(value,ShoulderAnalysis.Evidence.class);}catch(java.io.IOException error){throw new IllegalStateException("无法读取肩部观察证据",error);}
+    }
+
+    private DemonstrationEvidence decodeDemonstration(String value) {
+        if (value == null) return null;
+        try { return json.readValue(value, DemonstrationEvidence.class); }
+        catch (java.io.IOException error) { throw new IllegalStateException("无法读取示范证据", error); }
     }
 
     private List<Repetition> repetitions(long id) {
@@ -230,8 +254,9 @@ class ObservationService {
             lockReview(id, actor);
             var all = repetitions(id);
             var number = request.repetition();
+            boolean postureMetric = isPostureMetric(request.metric());
             if (number == null || number < 1 || number > all.size() ||
-                    !Boolean.FALSE.equals(metricResult(all.get(number - 1).checks(), request.metric()))) {
+                    !Boolean.FALSE.equals(postureMetric ? postureResult(id,number,request.metric()) : metricResult(all.get(number - 1).checks(), request.metric()))) {
                 throw new IllegalArgumentException("只能复核报告中未达标的指标。");
             }
             if (!"CONFIRMED".equals(request.decision()) && !"DISMISSED".equals(request.decision())) {
@@ -239,8 +264,8 @@ class ObservationService {
             }
 
             var note = reviewNote(request.note());
-            database.update("""
-                    INSERT INTO observation_event_review
+            String table = postureMetric ? "observation_posture_review" : "observation_event_review";
+            database.update("INSERT INTO " + table + """
                       (observation_id, repetition_number, metric, decision, note, author_id)
                     VALUES (?, ?, ?, ?, ?, ?)
                     """, id, number, request.metric(), request.decision(), note, actor.id());
@@ -262,16 +287,19 @@ class ObservationService {
                         .flatMap(checks -> Stream.of(checks.amplitude(), checks.tempo(), checks.hold()))
                         .filter(Boolean.FALSE::equals)
                         .count();
+                var shoulder = findHeader(id).orElseThrow().shoulder();
+                if(shoulder!=null) required += shoulder.repetitions().stream().flatMap(row->row.checks().values().stream()).filter(Boolean.FALSE::equals).count();
                 long reviewed = readReview(id, actor).events().size();
                 if (reviewed != required) throw new IllegalArgumentException("完成复核前请逐项处理未达标指标。");
                 status = ReviewStatus.FINALIZED;
             }
-            database.update("""
-                    INSERT INTO observation_report_review (observation_id, review_status, note, author_id)
-                    VALUES (?, ?, ?, ?)
-                    """, id, status.name(), note, actor.id());
-            database.update("UPDATE training_observation SET review_status = ?, review_note = ? WHERE id = ?",
-                    status.name(), note, id);
+            var args = new Object[]{id, status.name(), note, actor.id()};
+            database.execute("CALL APPLY_REPORT_REVIEW(?, ?, ?, ?)",
+                    (org.springframework.jdbc.core.PreparedStatementCallback<Void>) statement -> {
+                        for (int i = 0; i < args.length; i++) statement.setObject(i + 1, args[i]);
+                        statement.execute();
+                        return null;
+                    });
             return readReview(id, actor);
         });
     }
@@ -284,6 +312,12 @@ class ObservationService {
             case "hold" -> checks.hold();
             default -> null;
         };
+    }
+    private static boolean isPostureMetric(String metric) { return "elbow".equals(metric)||"trunk".equals(metric)||"shift".equals(metric); }
+    private Boolean postureResult(long id,int repetition,String metric) {
+        var evidence=findHeader(id).orElseThrow().shoulder();
+        if(evidence==null)return null;
+        return evidence.repetitions().stream().filter(row->row.repetition()==repetition).findFirst().map(row->row.checks().get(metric)).orElse(null);
     }
 
     private static String reviewNote(String value) {
@@ -334,8 +368,14 @@ class ObservationService {
 
         var first = rows.get(0);
         checkAccess(actor, first.traineeId());
-        return new Review(first.status(), first.note(),
-                rows.stream().map(ReviewRow::event).filter(Objects::nonNull).toList());
+        var events = new java.util.ArrayList<>(rows.stream().map(ReviewRow::event).filter(Objects::nonNull).toList());
+        events.addAll(database.query("""
+                SELECT r.repetition_number,r.metric,r.decision,r.note FROM observation_posture_review r
+                WHERE r.observation_id=? AND r.id=(SELECT MAX(recent.id) FROM observation_posture_review recent
+                    WHERE recent.observation_id=r.observation_id AND recent.repetition_number=r.repetition_number AND recent.metric=r.metric)
+                ORDER BY r.repetition_number,r.metric
+                """,(row,index)->new ReviewedEvent(row.getInt("repetition_number"),row.getString("metric"),row.getString("decision"),row.getString("note")),id));
+        return new Review(first.status(), first.note(), events);
     }
 
     private void checkAccess(WorkspaceAuth.Actor actor, long traineeId) {

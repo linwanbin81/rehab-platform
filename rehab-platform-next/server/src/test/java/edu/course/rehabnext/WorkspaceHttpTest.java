@@ -22,13 +22,41 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.put;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:workspace_test;DB_CLOSE_DELAY=-1")
+@SpringBootTest(properties = "spring.datasource.url=${REHAB_WORKSPACE_TEST_URL:jdbc:h2:mem:workspace_test;DB_CLOSE_DELAY=-1}")
 @AutoConfigureMockMvc
 class WorkspaceHttpTest {
     @Autowired MockMvc browser;
     @Autowired ObjectMapper json;
+
+    @Test
+    void flowerSessionsArePrivateAndRetriesDoNotDuplicateTheRecord() throws Exception {
+        var path = "/api/v1/flower-sessions";
+        var session = path + "/a4f582af-d3af-479d-8a8a-d9904b4caf53";
+        var trainee = login("trainee");
+        var guide = login("teacher");
+        var anotherTrainee = login("trainee2");
+        var summary = Map.of("cycles", 3, "durationMs", 4580);
+
+        browser.perform(get(path)).andExpect(status().isUnauthorized());
+        send(put(session).header("Authorization", guide.bearer()), summary).andExpect(status().isForbidden());
+        send(put(session).header("Authorization", trainee.bearer()), Map.of("cycles", 1, "durationMs", 100))
+                .andExpect(status().isBadRequest());
+        for (int attempt = 0; attempt < 2; attempt++) {
+            send(put(session).header("Authorization", trainee.bearer()), summary)
+                    .andExpect(status().isOk()).andExpect(jsonPath("$.cycles").value(3))
+                    .andExpect(jsonPath("$.durationMs").value(4580));
+        }
+        send(put(session).header("Authorization", trainee.bearer()), Map.of("cycles", 4, "durationMs", 4580))
+                .andExpect(status().isConflict());
+        browser.perform(get(path).header("Authorization", trainee.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1))
+                .andExpect(jsonPath("$[0].cycles").value(3));
+        browser.perform(get(path).header("Authorization", anotherTrainee.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(0));
+    }
 
     @Test
     void logoutRevokesOnlyThePresentedSession() throws Exception {
@@ -150,6 +178,43 @@ class WorkspaceHttpTest {
                 .andExpect(status().isBadRequest());
         browser.perform(get("/api/v1/plans").header("Authorization", trainee.bearer()))
                 .andExpect(status().isOk()).andExpect(jsonPath("$[*].title", not(hasItem("无效目标"))));
+    }
+
+    @Test
+    void pagedReportsKeepScopeAndSeparateRetakesFromProgress() throws Exception {
+        var guide = login("teacher");
+        var trainee = login("trainee");
+        var outsider = login("teacher2");
+        var created = read(send(post("/api/v1/plans").header("Authorization", guide.bearer()),
+                plan("分页与统计验收", trainee.id(), List.of(observeItem()))).andExpect(status().isCreated()).andReturn());
+        long item = created.path("items").get(0).path("id").asLong();
+        var f = new Observation.Frame(0.0, 640, 480, 1, java.util.Collections.nCopies(33, new Observation.Point(.5, .5, .99, .99)));
+        long lastId = 0;
+        for (int n = 0; n < 2; n++) {
+            lastId = read(send(post("/api/v1/observations").header("Authorization", trainee.bearer()),
+                    Map.of("planItemId", item, "setNumber", 1, "frames", List.of(f)))
+                    .andExpect(status().isCreated()).andReturn()).path("id").asLong();
+        }
+        browser.perform(get("/api/v1/observation-pages?page=1&size=1").header("Authorization", guide.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.total").value(2))
+                .andExpect(jsonPath("$.items.length()").value(1)).andExpect(jsonPath("$.items[0].id").value(lastId));
+        browser.perform(get("/api/v1/observation-pages?page=2&size=1").header("Authorization", guide.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.items[0].id").value(lastId - 1));
+        browser.perform(get("/api/v1/observation-pages?size=101").header("Authorization", guide.bearer())).andExpect(status().isBadRequest());
+        browser.perform(get("/api/v1/observation-statistics?review=PENDING").header("Authorization", guide.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totals.reports").value(2))
+                .andExpect(jsonPath("$.totals.coveragePercent").value(0.0)).andExpect(jsonPath("$.breakdown[0].exercise").value("elbow_flexion"));
+        browser.perform(get("/api/v1/observation-statistics").header("Authorization", outsider.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.totals.reports").value(0));
+        browser.perform(get("/api/v1/training-progress").header("Authorization", trainee.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.length()").value(1)).andExpect(jsonPath("$[0].id").value(lastId));
+        String report = "/api/v1/observations/" + lastId;
+        browser.perform(get(report + "/preview").header("Authorization", guide.bearer()))
+                .andExpect(status().isOk()).andExpect(content().contentType(MediaType.IMAGE_PNG));
+        browser.perform(get(report + "/samples").header("Authorization", outsider.bearer())).andExpect(status().isForbidden());
+        browser.perform(get(report + "/samples").header("Authorization", trainee.bearer()))
+                .andExpect(status().isOk()).andExpect(jsonPath("$.storage").value("sql"))
+                .andExpect(jsonPath("$.frames.length()").value(1));
     }
 
     private Session login(String username) throws Exception {
