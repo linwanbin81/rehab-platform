@@ -33,6 +33,14 @@ async function openTestCamera(t, bypassPermission = true, cameraFixture = fixtur
   return page
 }
 
+async function openPlatform(page) {
+  await page.goto(base.href)
+  const start = page.getByRole('button', { name: /^Start/ })
+  await start.or(page.locator('.rehab-workspace')).waitFor()
+  if (await start.isVisible()) await start.click()
+}
+
+
 async function seekLivePreview(page) {
   await page.getByRole('button', { name: '开启摄像头', exact: true }).click()
   const video = page.getByTestId('camera-video')
@@ -61,6 +69,32 @@ async function waitForPaintedPose(page) {
     return false
   })
 }
+
+test('landscape intro opens login with the keyboard and respects narrow screens and reduced motion', { timeout: 30_000 }, async t => {
+  const page = await openTestCamera(t)
+  await page.goto(base.href)
+  const start = page.getByRole('button', { name: /^Start/ })
+  await start.waitFor({ timeout: 5000 })
+  assert.equal(await page.getByLabel('用户名', { exact: true }).count(), 0)
+  await page.waitForFunction(() => document.querySelector('.intro-photo')?.naturalWidth > 1000)
+  await page.screenshot({ path: fileURLToPath(new URL('../../.runtime/ui-landscape-opening-desktop.png', import.meta.url)), animations: 'disabled' })
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > innerWidth), false)
+  await page.screenshot({ path: fileURLToPath(new URL('../../.runtime/ui-landscape-opening-mobile.png', import.meta.url)), animations: 'disabled' })
+  await page.keyboard.press('Tab')
+  assert.equal(await start.evaluate(button => document.activeElement === button), true)
+  await page.keyboard.press('Enter')
+  const username = page.getByLabel('用户名', { exact: true })
+  await username.waitFor()
+  assert.equal(await username.evaluate(input => document.activeElement === input), true)
+  await page.reload()
+  await username.waitFor()
+  assert.equal(await start.count(), 0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.getByRole('button', { name: '返回开场', exact: true }).click()
+  await start.waitFor()
+  assert.equal(await page.locator('.intro-orbit').evaluate(orbit => getComputedStyle(orbit, '::after').animationName), 'none')
+})
 
 test('camera displays video, draws real MediaPipe landmarks, and releases the stream on close', { timeout: 70_000 }, async t => {
   const page = await openTestCamera(t)
@@ -168,7 +202,7 @@ async function openFlowerPage(page, api) {
     const { pathname, search } = new URL(route.request().url())
     await route.fulfill({ response: await route.fetch({ url: `${api}${pathname}${search}` }) })
   })
-  await page.goto(base.href)
+  await openPlatform(page)
   await page.getByLabel('用户名', { exact: true }).fill('trainee')
   await page.getByLabel('密码', { exact: true }).fill('Demo123!')
   await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -347,8 +381,7 @@ test('trainee opens an assigned set in the camera and the assigned guide can fin
     const response = await route.fetch({ url: `${api}${requestUrl.pathname}${requestUrl.search}` })
     await route.fulfill({ response })
   })
-  await page.goto(base.href)
-  await page.getByRole('button', { name: '训练工作台', exact: true }).click({ timeout: 7000 })
+  await openPlatform(page)
 
   async function apiRequest(path, token, settings = {}) {
     return fetch(`${api}/api/v1${path}`, {
@@ -451,8 +484,7 @@ test('guide publishes a personal plan and reviews target deviations through the 
     const response = await route.fetch({ url: `${api}${requestUrl.pathname}${requestUrl.search}` })
     await route.fulfill({ response })
   })
-  await page.goto(base.href)
-  await page.getByRole('button', { name: '训练工作台', exact: true }).click()
+  await openPlatform(page)
   await page.getByLabel('用户名', { exact: true }).fill('teacher')
   await page.getByLabel('密码', { exact: true }).fill('Demo123!')
   await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -527,7 +559,19 @@ test('guide publishes a personal plan and reviews target deviations through the 
   await page.getByRole('heading', { name: '训练报告详情', exact: true }).waitFor()
   await page.getByText('本次存在目标偏差', { exact: true }).waitFor()
   await page.locator('.report-metric-list [data-tone="caution"]').first().waitFor()
+  const repetition = page.locator('.repetition-list').getByRole('button', { name: /第 1 次/ })
+  await repetition.click()
+  assert.equal(await repetition.getAttribute('aria-pressed'), 'true')
+  await page.waitForFunction(() => {
+    const canvas = document.querySelector('#repetition-evidence canvas')
+    return canvas && canvas.getContext('2d').getImageData(0, 0, canvas.width, canvas.height).data.some((value, index) => index % 4 === 3 && value > 0)
+  })
   await page.screenshot({ path: fileURLToPath(new URL('../../.runtime/ui-review-desktop.png', import.meta.url)), fullPage: true })
+  await page.setViewportSize({ width: 390, height: 844 })
+  assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
+  assert.equal(await page.locator('.posture-table tbody tr').first().evaluate(row => getComputedStyle(row).display), 'grid')
+  await page.screenshot({ path: fileURLToPath(new URL('../../.runtime/ui-review-mobile.png', import.meta.url)), fullPage: true })
+  await page.setViewportSize({ width: 1280, height: 720 })
   await page.getByLabel('总体意见', { exact: true }).fill('流程测试，参数仅用于验证分项复核。')
   const finalize = page.getByRole('button', { name: '完成复核', exact: true })
   assert.equal(await finalize.isDisabled(), true, 'Unreviewed events prevent finalization')
@@ -563,8 +607,7 @@ test('logged-in trainee sees three video tasks and saves a simultaneous assigned
     const url = new URL(route.request().url())
     await route.fulfill({ response: await route.fetch({ url: `${api}${url.pathname}${url.search}` }) })
   })
-  await page.goto(base.href)
-  await page.getByRole('button', { name: '训练工作台', exact: true }).click()
+  await openPlatform(page)
   await page.getByLabel('用户名', { exact: true }).fill('trainee')
   await page.getByLabel('密码', { exact: true }).fill('Demo123!')
   await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -636,8 +679,7 @@ test('a delayed logout from a closed workspace cannot erase a newer login', { ti
     await page.getByRole('heading', { name: '指导者工作台', exact: true }).waitFor()
   }
   try {
-    await page.goto(base.href)
-    await page.getByRole('button', { name: '训练工作台', exact: true }).click()
+    await openPlatform(page)
     await login('teacher')
     await page.getByRole('button', { name: '退出登录', exact: true }).click()
     await logoutReceived.promise
@@ -674,7 +716,7 @@ async function assignedTest(page, t, exercise = 'assisted_abduction', existingAp
       items: [{ exercise, side: 'RIGHT', mode: settings.target ? 'target' : 'observe', sets: 2, reps: 3, target: settings.target ?? null }] }) })
   assert.equal(response.status, 201, await response.clone().text())
   const plan = await response.json()
-  await page.goto(base.href)
+  await openPlatform(page)
   await page.getByLabel('用户名', { exact: true }).fill('trainee')
   await page.getByLabel('密码', { exact: true }).fill('Demo123!')
   await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -686,7 +728,9 @@ async function assignedTest(page, t, exercise = 'assisted_abduction', existingAp
     assert.equal(await page.evaluate(() => document.documentElement.scrollWidth > window.innerWidth), false)
     await page.screenshot({ path: fileURLToPath(new URL('../../.runtime/ui-workspace-mobile.png', import.meta.url)), fullPage: true })
     await page.setViewportSize({ width: 1280, height: 720 })
-    await focus.getByRole('button', { name: '开始第一项', exact: true }).click()
+    await page.getByRole('link', { name: '查看训练计划', exact: true }).click()
+    assert.equal(new URL(page.url()).hash, '#published-plans')
+    await page.getByRole('button', { name: '开始今日训练', exact: true }).click()
   } else {
     await page.locator(`[data-plan-id="${plan.id}"]`).getByRole('button', { name: '开始跟练', exact: true }).click()
   }
@@ -695,7 +739,7 @@ async function assignedTest(page, t, exercise = 'assisted_abduction', existingAp
 
 test('login-first follow-along synchronizes video pause, preview, capture and saved next set', { timeout: 100_000 }, async t => {
   const page = await openTestCamera(t)
-  await page.goto(base.href)
+  await openPlatform(page)
   assert.equal(await page.getByRole('button', { name: '摄像头试练', exact: true }).count(), 0)
   await page.getByRole('button', { name: '登录', exact: true }).waitFor()
   assert.equal(await page.getByTestId('camera-video').count(), 0)
@@ -814,7 +858,7 @@ test('background preparation and delayed media playback cannot start stale captu
   await ready()
   await page.getByRole('button', { name: '开始跟练', exact: true }).click()
   await page.getByRole('button', { name: '训练工作台', exact: true }).click()
-  await page.getByRole('heading', { name: '今日训练', exact: true }).waitFor()
+  await page.locator('#training-home-heading').waitFor()
   await page.evaluate(() => window.resolveDelayedPlay())
   assert.equal(await page.getByTestId('camera-video').count(), 0)
   await page.locator(`[data-plan-id="${plan.id}"]`).getByRole('button', { name: '开始跟练', exact: true }).click()
@@ -862,7 +906,7 @@ test('historical plans and recorded sets require an explicit choice, including d
   }
   await mark(1); await mark(2)
   try {
-    await page.goto(base.href)
+    await openPlatform(page)
     await page.getByLabel('用户名', { exact: true }).fill('trainee2')
     await page.getByLabel('密码', { exact: true }).fill('Demo123!')
     await page.getByRole('button', { name: '登录', exact: true }).click()
@@ -915,7 +959,7 @@ test('the report workspace pages results, shows SQL totals and loads protected e
     const saved = await send('/observations', trainee.token, { planItemId: item.id, setNumber: 1, frames })
     assert.equal(saved.status, 201, await saved.clone().text())
   }
-  await page.goto(base.href)
+  await openPlatform(page)
   await page.getByLabel('用户名', { exact: true }).fill('teacher')
   await page.getByLabel('密码', { exact: true }).fill('Demo123!')
   await page.getByRole('button', { name: '登录', exact: true }).click()

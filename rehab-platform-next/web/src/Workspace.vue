@@ -17,7 +17,7 @@ import { demonstrationFor } from './demonstration.ts'
 import { isShoulderExercise, type PostureTarget } from './shoulder.ts'
 
 const props = defineProps<{ recentReportId?: number }>()
-const emit = defineEmits<{ start: [assignment: CameraAssignment] }>()
+const emit = defineEmits<{ start: [assignment: CameraAssignment]; intro: [] }>()
 
 type Panel = 'trainees' | 'plans' | 'reports' | 'accounts' | 'flower'
 type Resource<T> = { data: T[]; loading: boolean; ready: boolean; error: string }
@@ -86,6 +86,11 @@ const planScope = ref<'today' | 'all'>('today')
 const todayPlans = computed(() => plans.data.filter(plan => plan.scheduledDate === localDate()))
 const displayedPlans = computed(() => actor.value?.role !== 'TRAINEE' || planScope.value === 'all' ? plans.data : todayPlans.value)
 const progressReady = computed(() => progress.ready && !progress.loading && !progress.error)
+const latestTraining = computed(() => progress.data.reduce<ReportSummary | undefined>((latest, report) => {
+  if (!latest) return report
+  const difference = Date.parse(report.createdAt) - Date.parse(latest.createdAt)
+  return difference > 0 || (difference === 0 && report.id > latest.id) ? report : latest
+}, undefined))
 function selectedSet(item: PlanItem) {
   return selectedSets[item.id] || unfinishedSets(item.sets, [...(reportBySet.value.get(item.id)?.keys() ?? [])])[0]
 }
@@ -507,36 +512,32 @@ watch(() => actor.value?.role, role => {
   <main class="workspace rehab-workspace">
     <p v-if="checkingSession" class="ws-state" role="status">正在恢复登录…</p>
 
-    <div v-else-if="!actor" class="ws-entry">
-      <section class="ws-entry-intro" aria-labelledby="workspace-login-heading">
-        <h1 id="workspace-login-heading">从今天的训练开始</h1>
-        <p>照着计划跟练，用每一组记录了解自己的训练进度。</p>
-        <ol class="ws-entry-path">
-          <li>查看指导者安排</li>
-          <li>跟随示范完成训练</li>
-          <li>回看报告和指导意见</li>
-        </ol>
-      </section>
-
-      <form class="card ws-login-card" @submit.prevent="login">
-        <h2>账号登录</h2>
-        <label class="field">用户名 <input v-model="credentials.username" name="username" autocomplete="username" maxlength="64" required></label>
-        <label class="field">密码 <input v-model="credentials.password" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
-        <p v-if="authError" class="callout error" role="alert">{{ authError }}</p>
-        <button class="primary" :disabled="loginPending">{{ loginPending ? '登录中…' : '登录' }}</button>
-        <details class="ws-demo">
-          <summary>使用演示账号</summary>
-          <div class="actions">
-            <button v-for="demo in demos" :key="demo.username" type="button" class="secondary small" :disabled="loginPending" @click="selectDemo(demo.username)">
-              {{ demo.label }}
-            </button>
-          </div>
-        </details>
-      </form>
+    <div v-else-if="!actor" class="editorial-hero login-hero">
+      <div class="hero-copy">
+        <button class="text-button intro-back" type="button" @click="emit('intro')">返回开场</button>
+        <h1 id="workspace-login-heading">登录舒展</h1>
+        <p>查看训练计划，开始今天的练习。</p>
+        <form id="workspace-login" class="ws-login-card" aria-labelledby="workspace-login-heading" @submit.prevent="login">
+          <label class="field">用户名 <input id="workspace-username" v-model="credentials.username" name="username" autocomplete="username" maxlength="64" required></label>
+          <label class="field">密码 <input v-model="credentials.password" name="password" type="password" autocomplete="current-password" maxlength="128" required></label>
+          <p v-if="authError" class="callout error" role="alert">{{ authError }}</p>
+          <button class="primary" :disabled="loginPending">{{ loginPending ? '登录中…' : '登录' }}</button>
+          <details class="ws-demo">
+            <summary>使用演示账号</summary>
+            <div class="actions">
+              <button v-for="demo in demos" :key="demo.username" type="button" class="secondary small" :disabled="loginPending" @click="selectDemo(demo.username)">
+                {{ demo.label }}
+              </button>
+            </div>
+          </details>
+        </form>
+      </div>
+      <img class="hero-photo" src="/rehab-salt-lake.webp" alt="青海茶卡盐湖映出蓝天白云与岸边木屋，原图署名中国国家地理" width="1536" height="1024" fetchpriority="high">
+      <small class="hero-photo-credit" aria-hidden="true">青海茶卡盐湖 · 中国国家地理</small>
     </div>
 
     <template v-else>
-      <div class="ws-shell">
+      <div class="ws-shell" :class="{ 'ws-shell-trainee': actor.role === 'TRAINEE' }">
         <aside class="ws-rail">
           <div class="ws-identity">
             <span class="ws-avatar" aria-hidden="true">{{ actor.displayName.slice(0, 1) }}</span>
@@ -550,12 +551,12 @@ watch(() => actor.value?.role, role => {
           <button class="secondary small ws-logout" type="button" :disabled="actionPending" @click="logout">退出登录</button>
         </aside>
         <div class="ws-content">
-      <header v-if="activePanel !== 'flower'" class="ws-heading">
+      <header v-if="activePanel !== 'flower' && !(actor.role === 'TRAINEE' && activePanel === 'plans')" class="ws-heading"
+        :class="{ 'ws-landscape-heading': actor.role !== 'TRAINEE' && activePanel !== 'reports' }">
         <div>
           <h1>{{ actor.role === 'TRAINEE' ? (activePanel === 'plans' ? '今日训练' : '训练记录') : ROLE_LABEL[actor.role] + '工作台' }}</h1>
           <p v-if="actor.role !== 'TRAINEE'">{{ introductions[actor.role] }}</p>
         </div>
-        <time v-if="actor.role === 'TRAINEE' && activePanel === 'plans'" :datetime="localDate()">{{ todayLabel }}</time>
       </header>
       <p v-if="actionError" class="callout error" role="alert">{{ actionError }}</p>
       <p v-if="actionMessage" class="callout good" role="status">{{ actionMessage }}</p>
@@ -606,7 +607,27 @@ watch(() => actor.value?.role, role => {
       </div>
 
       <div v-else-if="activePanel === 'plans'" class="ws-stack">
-        <section v-if="actor.role === 'TRAINEE' && planScope === 'today' && todayTraining.total && progressReady && !plans.error" class="today-focus" aria-label="今日训练进度">
+        <section v-if="actor.role === 'TRAINEE'" class="editorial-hero training-hero" aria-labelledby="training-home-heading">
+          <div class="hero-copy">
+            <time :datetime="localDate()">{{ todayLabel }}</time>
+            <h1 id="training-home-heading">今天，<br>活动一下。</h1>
+            <p v-if="progressReady && !plans.error && todayTraining.next">下一组是{{ EXERCISES[todayTraining.next.item.exercise].title }}，{{ SIDE_LABEL[todayTraining.next.item.side] }}，共 {{ todayTraining.next.item.reps }} 次。</p>
+            <p v-else-if="progressReady && !plans.error && todayTraining.total">今天安排的训练组均已保存。</p>
+            <p v-else-if="plans.loading || progress.loading" role="status">正在查看今天的训练安排…</p>
+            <p v-else>查看指导者发布的计划，按自己的节奏跟练。</p>
+            <div class="hero-actions">
+              <button v-if="progressReady && !plans.error && todayTraining.next" class="primary" type="button"
+                @click="beginPlan(todayTraining.next.plan, todayTraining.next.item, todayTraining.next.group)">
+                {{ todayTraining.completed ? '继续今日训练' : '开始今日训练' }}
+              </button>
+              <a :class="todayTraining.next && progressReady && !plans.error ? 'secondary' : 'primary'" href="#published-plans">查看训练计划</a>
+            </div>
+          </div>
+          <img class="hero-photo" src="/rehab-salt-lake.webp" alt="青海茶卡盐湖映出蓝天白云与岸边木屋，原图署名中国国家地理" width="1536" height="1024">
+          <small class="hero-photo-credit" aria-hidden="true">青海茶卡盐湖 · 中国国家地理</small>
+        </section>
+        <div v-if="actor.role === 'TRAINEE'" class="home-overview">
+        <section v-if="todayTraining.total && progressReady && !plans.error" class="today-focus" aria-label="今日训练进度">
           <div class="today-action">
             <template v-if="todayTraining.next">
               <p class="today-label">下一组训练</p>
@@ -617,9 +638,6 @@ watch(() => actor.value?.role, role => {
                 <div><dt>当前组次</dt><dd>第 {{ todayTraining.next.group }} / {{ todayTraining.next.item.sets }} 组</dd></div>
                 <div><dt>本组目标</dt><dd>{{ todayTraining.next.item.reps }} 次</dd></div>
               </dl>
-              <button class="primary today-start" type="button" @click="beginPlan(todayTraining.next.plan, todayTraining.next.item, todayTraining.next.group)">
-                {{ todayTraining.completed ? '继续下一组' : '开始第一项' }}
-              </button>
             </template>
             <template v-else>
               <h2>今日计划已完成</h2>
@@ -634,6 +652,25 @@ watch(() => actor.value?.role, role => {
             <small>每组保存后更新进度</small>
           </div>
         </section>
+        <section v-else class="home-empty">
+          <h2>今日训练</h2>
+          <p v-if="plans.loading || progress.loading" class="muted" role="status">正在读取计划和进度…</p>
+          <p v-else-if="plans.error || progress.error" class="muted">暂时无法读取今日进度。请在下方重新加载。</p>
+          <p v-else class="muted">今天暂无训练安排。可以查看其他日期的计划。</p>
+        </section>
+        <section class="home-recent" aria-labelledby="recent-training-heading">
+          <h2 id="recent-training-heading">最近一次训练</h2>
+          <template v-if="latestTraining">
+            <p class="recent-title">{{ EXERCISES[latestTraining.exercise].title }}</p>
+            <p class="muted"><time :datetime="latestTraining.createdAt">{{ formatDate(latestTraining.createdAt) }}</time></p>
+            <div class="actions recent-actions">
+              <span><strong>{{ latestTraining.repetitionCount }}</strong> 次完整动作</span>
+              <button class="secondary small" type="button" @click="openReport(latestTraining.id)">查看最近报告</button>
+            </div>
+          </template>
+          <p v-else class="muted">{{ progress.loading ? '正在读取训练记录…' : progress.error ? '暂时无法读取训练记录。' : '保存首组训练后，报告会显示在这里。' }}</p>
+        </section>
+        </div>
 
         <section v-if="actor.role === 'GUIDE'" class="card ws-section">
           <h2>发布训练计划</h2>
@@ -699,7 +736,7 @@ watch(() => actor.value?.role, role => {
 
         <section class="ws-section ws-plan-section" aria-labelledby="published-plans">
           <div class="ws-section-heading">
-            <h2 id="published-plans">{{ actor.role === 'TRAINEE' ? '我的训练计划' : '已发布计划' }}</h2>
+            <h2 id="published-plans" tabindex="-1">{{ actor.role === 'TRAINEE' ? '我的训练计划' : '已发布计划' }}</h2>
             <button class="secondary small" type="button" :disabled="plans.loading" @click="loadPlans">刷新计划</button>
           </div>
           <p v-if="plans.loading" class="ws-state" role="status">正在加载计划…</p>

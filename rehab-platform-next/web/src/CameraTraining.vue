@@ -640,7 +640,11 @@ onUnmounted(() => {
       <div><h2>{{ nextSetNumber ? '本组已保存，准备第 ' + nextSetNumber + ' 组' : '本组已保存，可查看训练报告' }}</h2><p>先按指导者要求休息，准备好后再继续。</p></div>
     </section>
     <div class="follow-controls" aria-label="训练操作">
-      <div class="control-status"><strong>{{ stage === 'finished' ? (saving ? '正在保存本组…' : report ? '本组已保存' : '本组尚未保存') : starting ? '正在启动示范…' : stage === 'recording' ? '跟练进行中 · ' + repetitions.length + ' 次' : stage === 'paused' ? '暂停休息中' : preparationReady ? '准备就绪' : '等待准备' }}</strong><small>{{ stage === 'recording' ? liveFeedback.title : stage === 'finished' ? '结果以保存后的复算报告为准' : preparationHint }}</small></div>
+      <div class="control-status">
+        <span v-if="assignment" class="control-stat"><small>组次</small><strong>{{ assignment.setNumber }} / {{ assignment.item.sets }}</strong></span>
+        <span class="control-stat"><small>已完成</small><strong>{{ repetitions.length }}<template v-if="assignment"> / {{ assignment.item.reps }}</template> 次</strong></span>
+        <span class="control-phase">{{ stage === 'finished' ? (saving ? '正在保存…' : report ? '已保存' : '未保存') : starting ? '启动示范…' : stage === 'recording' ? phaseLabel : stage === 'paused' ? '暂停中' : preparationReady ? '准备就绪' : '等待准备' }}</span>
+      </div>
       <div class="actions">
         <button v-if="(stage === 'idle' || stage === 'paused') && !starting" class="primary" :disabled="!canStart" @click="startTraining">{{ stage === 'paused' ? '继续跟练' : '开始跟练' }}</button>
         <button v-if="stage === 'recording' || starting" class="primary" @click="pauseTraining()">暂停跟练</button>

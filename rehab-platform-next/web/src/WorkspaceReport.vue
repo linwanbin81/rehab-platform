@@ -1,7 +1,9 @@
 <script setup lang="ts">
-import { computed, onMounted, onUnmounted, ref } from 'vue'
-import { EXERCISES } from './motion.ts'
+import { computed, onMounted, onUnmounted, ref, watch } from 'vue'
+import { EXERCISES, type Frame } from './motion.ts'
 import { assessmentFor } from './assessment.ts'
+import { drawPose } from './pose.ts'
+import { findRepetitionFrame } from './repetition-evidence.ts'
 import ShoulderReport from './ShoulderReport.vue'
 import {
   DECISION_LABEL, deviationEvents, reviewDraftsSaved, METRIC_LABEL, MODE_LABEL, REVIEW_STATUS_LABEL, SIDE_LABEL,
@@ -28,12 +30,26 @@ const previewUrl = ref('')
 const previewSeconds = ref('')
 const evidenceMessage = ref('')
 const evidenceBusy = ref(false)
-const archive = ref<{ storage: 'sql' | 'mongodb'; totalFrames: number; chunk: number; chunks: number; frames: unknown[] }>()
+type ArchiveChunk = { storage: 'sql' | 'mongodb'; totalFrames: number; chunk: number; chunks: number; frames: Frame[] }
+const archive = ref<ArchiveChunk>()
+const selectedRepetition = ref<number>()
+const repetitionFrame = ref<Frame>()
+const repetitionCanvas = ref<HTMLCanvasElement>()
+const repetitionLoading = ref(false)
+const repetitionError = ref('')
+let repetitionRequest = 0
 let disposed = false
 const path = computed(() => '/observations/' + props.reportId)
 const canEdit = computed(() => props.canReview && !!review.value && review.value.status !== 'FINALIZED')
 const canFinalize = computed(() => !!overallNote.value.trim() && reviewDraftsSaved(eventRows.value, review.value?.events ?? []))
 const heading = computed(() => props.summary?.planTitle || (report.value && EXERCISES[report.value.exercise].title))
+const repetitionRows = computed(() => {
+  const result = report.value
+  return result?.repetitions.map((row, index) => ({
+    row,
+    assessment: assessmentFor(result.mode, row, result.shoulder?.repetitions[index]),
+  })) ?? []
+})
 const metricSummary = computed(() => {
   const rows = report.value?.repetitions ?? []
   return (['amplitude', 'tempo', 'hold'] as const).map(key => ({
@@ -149,11 +165,38 @@ async function loadSamples(chunk: number) {
   evidenceBusy.value = true
   evidenceMessage.value = ''
   try {
-    archive.value = await workspaceRequest<NonNullable<typeof archive.value>>(path.value + '/samples?chunk=' + chunk, props.token)
+    archive.value = await workspaceRequest<ArchiveChunk>(path.value + '/samples?chunk=' + chunk, props.token)
   } catch (error) {
     evidenceMessage.value = errorText(error)
   } finally { evidenceBusy.value = false }
 }
+
+async function selectRepetition(index: number) {
+  const result = report.value
+  const row = result?.repetitions[index]
+  if (!row || !result) return
+  const request = ++repetitionRequest
+  selectedRepetition.value = index
+  repetitionFrame.value = undefined
+  repetitionError.value = ''
+  repetitionLoading.value = true
+  try {
+    const frame = await findRepetitionFrame(row.start, row.end, result.side, async chunk => {
+      if (disposed || request !== repetitionRequest) throw new Error()
+      return workspaceRequest<ArchiveChunk>(path.value + '/samples?chunk=' + chunk, props.token)
+    })
+    if (!disposed && request === repetitionRequest) repetitionFrame.value = frame ?? undefined
+  } catch (error) {
+    if (!disposed && request === repetitionRequest) repetitionError.value = error instanceof WorkspaceError && error.status === 404
+      ? '这份报告没有可用的关键点存档。' : errorText(error)
+  } finally {
+    if (!disposed && request === repetitionRequest) repetitionLoading.value = false
+  }
+}
+
+watch([repetitionCanvas, repetitionFrame], ([canvas, frame]) => {
+  if (canvas && frame && report.value) drawPose(canvas, frame, report.value.side)
+}, { flush: 'post' })
 
 onMounted(() => {
   void loadReport()
@@ -214,22 +257,38 @@ onUnmounted(() => {
       </div>
 
       <p v-if="report.mode === 'observe'" class="callout">本组是仅观察记录，没有个人达标目标；不能据此宣称动作达标。</p>
-      <h3 class="report-detail-heading">逐次动作</h3>
-      <p v-if="!report.repetitions.length" class="ws-state">{{ report.validFrames ? '本组未记录到完整动作循环。' : '本组缺少可用姿态帧。' }}</p>
-      <div v-else class="report-table-wrap">
-        <table class="report-table ws-results-table">
-          <thead><tr><th>动作次数</th><th>幅度</th><th>节奏</th><th>保持</th><th>时间段</th><th>任务评价</th></tr></thead>
-          <tbody>
-            <tr v-for="(row, index) in report.repetitions" :key="index">
-              <td>第 {{ index + 1 }} 次</td>
-              <td>{{ row.peak.toFixed(1) }}° <small class="state-label" :data-tone="checkTone(row.checks.amplitude)">{{ checkLabel(row.checks.amplitude) }}</small></td>
-              <td>{{ row.seconds.toFixed(1) }} 秒 <small class="state-label" :data-tone="checkTone(row.checks.tempo)">{{ checkLabel(row.checks.tempo) }}</small></td>
-              <td>{{ row.checks.hold === null ? '—' : row.holdSeconds.toFixed(1) + ' 秒' }} <small class="state-label" :data-tone="checkTone(row.checks.hold)">{{ checkLabel(row.checks.hold) }}</small></td>
-              <td>{{ row.start.toFixed(1) }}–{{ row.end.toFixed(1) }} 秒</td>
-              <td><span>{{ assessmentFor(report.mode, row, report.shoulder?.repetitions[index]).title }}</span><small v-for="problem in assessmentFor(report.mode, row, report.shoulder?.repetitions[index]).problems" :key="problem">{{ problem }}</small></td>
-            </tr>
-          </tbody>
-        </table>
+      <div class="report-evidence-layout">
+        <section aria-labelledby="repetition-heading">
+          <h3 id="repetition-heading">逐次动作</h3>
+          <p v-if="!repetitionRows.length" class="ws-state">{{ report.validFrames ? '本组未记录到完整动作循环。' : '本组缺少可用姿态帧。' }}</p>
+          <ol v-else class="repetition-list">
+            <li v-for="({ row, assessment }, index) in repetitionRows" :key="index">
+              <button type="button" class="repetition-select" :aria-pressed="selectedRepetition === index" aria-controls="repetition-evidence"
+                @click="selectRepetition(index)">
+                <span class="repetition-title"><strong>第 {{ index + 1 }} 次</strong><span>{{ row.start.toFixed(1) }}–{{ row.end.toFixed(1) }} 秒</span></span>
+                <span class="repetition-checks">
+                  <span>幅度 {{ row.peak.toFixed(1) }}° <small class="state-label" :data-tone="checkTone(row.checks.amplitude)">{{ checkLabel(row.checks.amplitude) }}</small></span>
+                  <span>节奏 {{ row.seconds.toFixed(1) }} 秒 <small class="state-label" :data-tone="checkTone(row.checks.tempo)">{{ checkLabel(row.checks.tempo) }}</small></span>
+                  <span>保持 {{ row.checks.hold === null ? '—' : row.holdSeconds.toFixed(1) + ' 秒' }} <small class="state-label" :data-tone="checkTone(row.checks.hold)">{{ checkLabel(row.checks.hold) }}</small></span>
+                </span>
+                <span class="repetition-result">{{ assessment.title }}</span>
+                <small v-for="problem in assessment.problems" :key="problem">{{ problem }}</small>
+              </button>
+            </li>
+          </ol>
+        </section>
+        <aside id="repetition-evidence" class="repetition-evidence" aria-labelledby="repetition-evidence-heading" :aria-busy="repetitionLoading">
+          <h3 id="repetition-evidence-heading">动作骨架</h3>
+          <div class="repetition-screen">
+            <canvas v-if="repetitionFrame" ref="repetitionCanvas" :aria-label="'第 ' + ((selectedRepetition ?? 0) + 1) + ' 次动作骨架'"></canvas>
+            <p v-else-if="repetitionLoading" role="status">正在读取该次动作的关键点…</p>
+            <p v-else-if="repetitionError" role="alert">{{ repetitionError }}</p>
+            <p v-else-if="selectedRepetition !== undefined">该动作时段内没有可绘制的骨架帧。</p>
+            <p v-else>{{ repetitionRows.length ? '选择一次动作，查看对应的骨架。' : '暂无完整动作可选择。' }}</p>
+          </div>
+          <p v-if="repetitionFrame" class="muted">第 {{ (selectedRepetition ?? 0) + 1 }} 次动作 · {{ repetitionFrame.time.toFixed(2) }} 秒</p>
+          <button v-if="repetitionError && selectedRepetition !== undefined" class="secondary small" type="button" @click="selectRepetition(selectedRepetition)">重试骨架</button>
+        </aside>
       </div>
       <p class="muted">幅度为当前机位的图像平面投影角度。分析规则 {{ report.rulesVersion }}。</p>
       <details class="reference-feedback">

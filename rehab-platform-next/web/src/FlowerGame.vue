@@ -297,23 +297,23 @@ onBeforeUnmount(() => {
 
 <style scoped>
 .flower-header { margin: 0 0 var(--space-5); }
-.flower-header h2 { font-size: var(--text-title); }
+.flower-header h2 { color: var(--green); font: 650 var(--text-title)/1.25 var(--serif); }
 .flower-header p { margin: 5px 0 0; color: var(--muted); }
 .flower-grid { display: grid; grid-template-columns: minmax(0, 1.75fr) minmax(230px, 1fr); gap: var(--space-4); }
 .flower-card, .flower-bed { display: flex; flex-direction: column; }
-.flower-card { padding: 0; }
+.flower-card { padding: 0; overflow: hidden; }
 .flower-card-heading { display: flex; justify-content: space-between; align-items: center; gap: var(--space-2); padding: var(--space-3) var(--space-4); }
 .flower-view { position: relative; display: grid; aspect-ratio: 16 / 9; min-height: 135px; place-items: center; overflow: hidden; background: var(--media-bg); color: var(--on-media); }
 .flower-view p { max-width: 24ch; margin: 16px; text-align: center; font-size: 14px; }
 .flower-view video, .flower-view canvas { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; transform: scaleX(-1); }
 .flower-view canvas { pointer-events: none; }
-.flower-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius); }
+.flower-controls { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: var(--space-3); margin-top: var(--space-3); padding: var(--space-3) var(--space-4); background: var(--glass-light), var(--glass-dense); border: 1px solid var(--glass-rim); border-radius: var(--radius-panel); box-shadow: var(--glass-shadow); }
 .flower-controls .callout { flex-basis: 100%; margin: 0; }
 .flower-hint { margin: 0; font-weight: 650; color: var(--green); }
-.flower-bed { padding: var(--space-4); background: var(--surface-tint); border: 1px solid var(--line); border-radius: var(--radius); }
+.flower-bed { padding: var(--space-4); background: linear-gradient(155deg, var(--glass-dense), var(--sky)); border: 1px solid var(--glass-rim); border-radius: var(--radius-panel); box-shadow: var(--glass-shadow); }
 .flower-art { display: grid; position: relative; flex: 1; min-height: 220px; place-items: center; }
 .flower-bloom { display: grid; position: relative; z-index: 1; place-items: center; margin-bottom: 55px; }
-.flower-petal { position: absolute; width: 34px; height: 66px; border-radius: 55% 55% 43% 43%; background: #bc6679; transform-origin: bottom center; transform: translateY(-32px) rotate(var(--angle)) translateY(-9px); transition: transform .24s ease; }
+.flower-petal { position: absolute; width: 34px; height: 66px; border-radius: 55% 55% 43% 43%; background: #a86161; transform-origin: bottom center; transform: translateY(-32px) rotate(var(--angle)) translateY(-9px); transition: transform .24s ease; }
 .flower-art[data-closed="true"] .flower-petal { transform: translateY(-32px) rotate(var(--angle)) scale(.66, .53); }
 .flower-center { position: absolute; width: 34px; aspect-ratio: 1; border-radius: 50%; background: #e2b45d; }
 .flower-stem { position: absolute; top: calc(50% - 23px); bottom: 9px; left: calc(50% - 3px); width: 6px; border-radius: 10px; background: #598867; }
