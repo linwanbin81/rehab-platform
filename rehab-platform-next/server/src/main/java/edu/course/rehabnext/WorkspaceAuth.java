@@ -2,7 +2,8 @@ package edu.course.rehabnext;
 
 import org.springframework.jdbc.core.simple.JdbcClient;
 import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.support.TransactionTemplate;
 import org.springframework.web.server.ResponseStatusException;
 
 import javax.crypto.SecretKeyFactory;
@@ -37,9 +38,13 @@ class WorkspaceAuth {
     private static final PasswordHash UNKNOWN_ACCOUNT = new PasswordHash("7238012d0775ad3037744def56f111d9",
             "2176c0fc5bef9e67df06c51996296b5c8f66a760ce5f56ea42b024a9870a46f5");
     private final JdbcClient database;
+    private final LoginGuard loginGuard;
+    private final TransactionTemplate sessions;
 
-    WorkspaceAuth(JdbcClient database) {
+    WorkspaceAuth(JdbcClient database, LoginGuard loginGuard, PlatformTransactionManager transactions) {
         this.database = database;
+        this.loginGuard = loginGuard;
+        this.sessions = new TransactionTemplate(transactions);
     }
 
     record Actor(long id, String username, String displayName, String role) {}
@@ -54,12 +59,15 @@ class WorkspaceAuth {
 
     private record Credentials(Actor actor, PasswordHash password) {}
 
-    @Transactional
     Login login(String submittedUsername, String password) {
         String username = normalizeUsername(submittedUsername);
         if (!USERNAME.matcher(username).matches() || password == null || password.isEmpty() || password.length() > 128) {
             throw badCredentials();
         }
+        return loginGuard.check(username, () -> verifyAndStart(username, password));
+    }
+
+    private Login verifyAndStart(String username, String password) {
         var credentials = database.sql("""
                 SELECT id, username, display_name, account_role, password_salt, password_hash
                 FROM workspace_account WHERE username = ?
@@ -71,6 +79,10 @@ class WorkspaceAuth {
         }
 
         Actor actor = credentials.get().actor();
+        return sessions.execute(status -> startSession(actor));
+    }
+
+    private Login startSession(Actor actor) {
         // Account status changes take the same row lock before revoking sessions.
         boolean enabled = database.sql("SELECT enabled FROM workspace_account WHERE id = ? FOR UPDATE")
                 .param(actor.id()).query(Boolean.class).single();

@@ -50,8 +50,8 @@ class WorkspaceController {
     record Baseline(String side, String note) {}
 
     @GetMapping("/workspace/me")
-    WorkspaceAuth.Actor me(@RequestHeader(value = AUTHORIZATION, required = false) String authorization) {
-        return auth.require(authorization);
+    ResponseEntity<WorkspaceAuth.Actor> me(@RequestHeader(value = AUTHORIZATION, required = false) String authorization) {
+        return ResponseEntity.ok().cacheControl(CacheControl.noStore()).body(auth.require(authorization));
     }
 
     @PostMapping("/workspace/login")
@@ -130,7 +130,8 @@ class WorkspaceController {
 
     @ExceptionHandler(ResponseStatusException.class)
     ResponseEntity<Map<String, String>> statusError(ResponseStatusException error) {
-        return ResponseEntity.status(error.getStatusCode()).body(Map.of("message", error.getReason()));
+        return ResponseEntity.status(error.getStatusCode()).headers(error.getHeaders())
+                .cacheControl(CacheControl.noStore()).body(Map.of("message", error.getReason()));
     }
 
     @ExceptionHandler(IllegalArgumentException.class)

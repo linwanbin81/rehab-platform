@@ -1,0 +1,248 @@
+{
+  "info": {
+    "name": "舒展 · 安全登录接口验收",
+    "description": "在本机课程演示服务运行，按顺序执行。token 由登录生成，并在最后一个请求后清除。",
+    "schema": "https://schema.getpostman.com/json/collection/v2.1.0/collection.json"
+  },
+  "variable": [
+    {
+      "key": "baseUrl",
+      "value": "http://127.0.0.1:8082"
+    },
+    {
+      "key": "username",
+      "value": "trainee"
+    },
+    {
+      "key": "password",
+      "value": "Demo123!"
+    },
+    {
+      "key": "token",
+      "value": ""
+    }
+  ],
+  "item": [
+    {
+      "name": "01 服务健康",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(200));",
+              "pm.test('健康状态正常', () => pm.expect(pm.response.json().status).to.equal('ok'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/health"
+      }
+    },
+    {
+      "name": "02 未登录时读取身份",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(401));",
+              "pm.test('禁止缓存响应', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [],
+        "url": "{{baseUrl}}/api/v1/workspace/me"
+      }
+    },
+    {
+      "name": "03 密码错误",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(401));",
+              "pm.test('禁止缓存响应', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+              "pm.test('响应无令牌', () => pm.expect(pm.response.json()).not.to.have.property('token'));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"invalid-demo-password\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "04 正常登录",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(200));",
+              "pm.test('禁止缓存响应', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+              "const result = pm.response.json();",
+              "pm.test('训练者登录成功', () => {",
+              "  pm.expect(result.actor.role).to.equal('TRAINEE');",
+              "  pm.expect(result.token).to.be.a('string').and.have.lengthOf(43);",
+              "});",
+              "if (pm.response.code === 200) pm.collectionVariables.set('token', result.token);"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Content-Type",
+            "value": "application/json",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/login",
+        "body": {
+          "mode": "raw",
+          "raw": "{\n  \"username\": \"{{username}}\",\n  \"password\": \"{{password}}\"\n}",
+          "options": {
+            "raw": {
+              "language": "json"
+            }
+          }
+        }
+      }
+    },
+    {
+      "name": "05 查询当前身份",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(200));",
+              "pm.test('禁止缓存响应', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+              "pm.test('当前账号匹配', () => pm.expect(pm.response.json().username).to.equal(pm.variables.get('username')));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/me"
+      }
+    },
+    {
+      "name": "06 训练者无法访问管理员接口",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(403));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/guides"
+      }
+    },
+    {
+      "name": "07 退出登录",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(204));"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "POST",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/logout"
+      }
+    },
+    {
+      "name": "08 退出后旧会话失效",
+      "event": [
+        {
+          "listen": "test",
+          "script": {
+            "type": "text/javascript",
+            "exec": [
+              "pm.test('HTTP 状态正确', () => pm.response.to.have.status(401));",
+              "pm.test('禁止缓存响应', () => pm.expect(pm.response.headers.get('Cache-Control')).to.include('no-store'));",
+              "pm.collectionVariables.unset('token');"
+            ]
+          }
+        }
+      ],
+      "request": {
+        "method": "GET",
+        "header": [
+          {
+            "key": "Authorization",
+            "value": "Bearer {{token}}",
+            "type": "text"
+          }
+        ],
+        "url": "{{baseUrl}}/api/v1/workspace/me"
+      }
+    }
+  ]
+}
